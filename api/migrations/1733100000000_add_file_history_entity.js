@@ -1,0 +1,1 @@
+exports.up = (pgm) => { pgm.addTypeValue('history_entity_type', 'file'); };\nexports.down = (pgm) => { /* PostgreSQL не поддерживает безопасное удаление значения enum. */ };\n
