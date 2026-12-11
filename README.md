@@ -1,1 +1,107 @@
-# areal-hr-full
+# Учёт сотрудников (areal-hr-test-2025)
+
+Веб-приложение для специалиста по кадрам: учёт сотрудников в нескольких организациях.
+
+## Технологии
+
+- Draw.io — схема базы данных (`docs/db-schema.drawio`)
+- Git / GitHub
+- Vue.js 3.5 / Quasar / Vite — frontend (`app/`)
+- Node.js 22 / NestJS 10 — backend (`api/`), пакеты: `pg`, `node-pg-migrate`, `@nestjs/passport`, `joi`
+- PostgreSQL 17
+- Nginx
+- Docker / Docker Compose
+- VitePress — документация
+
+Взаимодействие frontend и backend — через REST API. Все артефакты хранятся в одном репозитории.
+
+## Выбранный инструментарий
+
+| Что | Выбор |
+| --- | --- |
+| Windows 11 LTSC | Ubuntu Desktop 24.04 с установленным Docker |
+| IDE | WebStorm (альтернатива: VS Code + DBeaver) |
+| PostgreSQL | Docker-контейнер `postgres:17` (при реальной эксплуатации — установка в ОС) |
+| Node.js | 22 LTS |
+| Работа с Git | консоль и встроенные средства IDE |
+
+## Структура проекта
+
+```
+areal-hr-test-2025/
+├── api/                  # backend (NestJS)
+│   ├── migrations/       # миграции node-pg-migrate
+│   └── src/
+├── app/                  # frontend (Vue + Quasar)
+├── containers/
+│   ├── api/Dockerfile
+│   └── app/Dockerfile
+├── docs/                 # документация и схема БД (db-schema.drawio)
+├── .env.example
+├── .gitignore
+├── docker-compose.yml
+└── README.md
+```
+
+## Быстрый старт
+
+```bash
+cp .env.example .env            # при необходимости изменить значения
+docker compose up -d db         # поднять PostgreSQL
+
+cd api
+npm install
+npm run migrate:up              # применить миграции
+npm run start:dev               # API на http://localhost:3000
+```
+
+Запуск всего окружения в контейнерах: `docker compose up -d --build`.
+
+Переменные окружения `api` читаются из `.env` в корне репозитория (`DATABASE_URL`, `API_PORT`).
+
+## Схема базы данных
+
+Файл `docs/db-schema.drawio` открывается на [app.diagrams.net](https://app.diagrams.net) или в плагине Draw.io для IDE.
+
+Таблицы: `users`, `organizations`, `departments` (вложенность через `parent_id`), `positions`, `employees`, `files` (сканы паспорта, несколько на сотрудника), `hr_operations`, `change_history`. Во всех таблицах, кроме истории изменений, используется мягкое удаление (`deleted_at`).
+
+## REST API (неделя 2)
+
+| Метод | URL | Действие |
+| --- | --- | --- |
+| GET | `/organizations`, `/departments`, `/positions` | список (без удалённых) |
+| GET | `/<ресурс>/:id` | одна запись |
+| POST | `/<ресурс>` | создание |
+| PUT | `/<ресурс>/:id` | обновление |
+| DELETE | `/<ресурс>/:id` | мягкое удаление (`deleted_at`) |
+
+Список отделов можно фильтровать: `GET /departments?organization_id=1`.
+
+## Основные команды Git
+
+```bash
+git init                              # создать репозиторий
+git clone <url>                       # клонировать репозиторий
+git status                            # состояние рабочей копии
+git add <файл>                        # добавить файл в индекс (git add . — всё)
+git commit -m "feat: сообщение"       # зафиксировать изменения
+git log --oneline --graph             # история коммитов
+git diff                              # изменения, не добавленные в индекс
+git branch                            # список веток
+git switch -c feature/crud            # создать ветку и перейти в неё
+git switch main                       # переключиться на ветку
+git merge feature/crud                # влить ветку в текущую
+git remote add origin <url>           # привязать удалённый репозиторий
+git push -u origin main               # отправить изменения (первый раз)
+git push                              # отправить изменения
+git pull                              # получить и применить изменения
+git restore <файл>                    # отменить изменения в файле
+git restore --staged <файл>           # убрать файл из индекса
+git stash / git stash pop             # временно спрятать / вернуть изменения
+```
+
+Договорённость по сообщениям коммитов: `тип: краткое описание`, где тип — `feat`, `fix`, `docs`, `chore`, `refactor`. Коммиты небольшие, по одной логической задаче.
+
+В IDE (WebStorm): `Ctrl+K` — коммит, `Ctrl+Shift+K` — push, `Ctrl+T` — pull, панель Git — ветки и история.
+
+\n## REST API (неделя 3)\n\nДобавлены CRUD-ресурсы:\n\n| Метод | URL | Действие |\n| --- | --- | --- |\n| GET/POST/PUT/DELETE | `/employees` и `/employees/:id` | сотрудники; мягкое удаление |\n| GET/POST/PUT/DELETE | `/files` и `/files/:id` | метаданные файлов сотрудников |\n| GET/POST/PUT/DELETE | `/hr-operations` и `/hr-operations/:id` | кадровые операции |\n| GET | `/change-history` и `/change-history/:id` | просмотр истории изменений |\n\nДля списков поддерживаются `include_deleted=true`; для файлов и кадровых операций также `employee_id`. История фильтруется параметрами `entity_type` и `entity_id`. История сотрудников не сохраняет значения паспортных реквизитов.\n\nФайловый CRUD на данном этапе хранит метаданные и путь `file_path`; физическая загрузка/выдача файлов через multipart и файловое хранилище не реализованы.\n
