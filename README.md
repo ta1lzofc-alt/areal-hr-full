@@ -1,4 +1,4 @@
-# Учёт сотрудников (areal-hr-test-2025)
+# Учёт сотрудников (areal-hr_ext-test)
 
 Веб-приложение для специалиста по кадрам: учёт сотрудников в нескольких организациях.
 
@@ -17,9 +17,9 @@
 
 ## Выбранный инструментарий
 
-| Что | Выбор |
+| Параметр | Используемая система / инструмент |
 | --- | --- |
-| Windows 11 LTSC | Ubuntu Desktop 24.04 с установленным Docker |
+| ОС | Windows 11 LTSC |
 | IDE | WebStorm (альтернатива: VS Code + DBeaver) |
 | PostgreSQL | Docker-контейнер `postgres:17` (при реальной эксплуатации — установка в ОС) |
 | Node.js | 22 LTS |
@@ -28,7 +28,7 @@
 ## Структура проекта
 
 ```
-areal-hr-test-2025/
+areal-hr_ext-test/
 ├── api/                  # backend (NestJS)
 │   ├── migrations/       # миграции node-pg-migrate
 │   └── src/
@@ -62,6 +62,8 @@ npm run start:dev               # API на http://localhost:3000
 ## Схема базы данных
 
 Файл `docs/db-schema.drawio` открывается на [app.diagrams.net](https://app.diagrams.net) или в плагине Draw.io для IDE.
+
+В таблице `employees` паспортная серия хранится в `char(4)`, номер — в `char(6)`.
 
 Таблицы: `users`, `organizations`, `departments` (вложенность через `parent_id`), `positions`, `employees`, `files` (сканы паспорта, несколько на сотрудника), `hr_operations`, `change_history`. Во всех таблицах, кроме истории изменений, используется мягкое удаление (`deleted_at`).
 
