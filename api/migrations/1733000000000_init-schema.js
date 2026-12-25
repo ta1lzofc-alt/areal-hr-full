@@ -34,7 +34,7 @@ exports.up = (pgm) => {
     first_name: { type: 'varchar(100)', notNull: true },
     middle_name: { type: 'varchar(100)' },
     login: { type: 'varchar(100)', notNull: true },
-    password_hash: { type: 'text', notNull: true }, // Argon2id
+    password_hash: { type: 'text', notNull: true }, // salted scrypt
     role: { type: 'user_role', notNull: true },
     ...softFieldsFor(pgm),
   });

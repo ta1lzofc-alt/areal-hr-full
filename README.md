@@ -106,4 +106,70 @@ git stash / git stash pop             # временно спрятать / ве
 
 В IDE (WebStorm): `Ctrl+K` — коммит, `Ctrl+Shift+K` — push, `Ctrl+T` — pull, панель Git — ветки и история.
 
-\n## REST API (неделя 3)\n\nДобавлены CRUD-ресурсы:\n\n| Метод | URL | Действие |\n| --- | --- | --- |\n| GET/POST/PUT/DELETE | `/employees` и `/employees/:id` | сотрудники; мягкое удаление |\n| GET/POST/PUT/DELETE | `/files` и `/files/:id` | метаданные файлов сотрудников |\n| GET/POST/PUT/DELETE | `/hr-operations` и `/hr-operations/:id` | кадровые операции |\n| GET | `/change-history` и `/change-history/:id` | просмотр истории изменений |\n\nДля списков поддерживаются `include_deleted=true`; для файлов и кадровых операций также `employee_id`. История фильтруется параметрами `entity_type` и `entity_id`. История сотрудников не сохраняет значения паспортных реквизитов.\n\nФайловый CRUD на данном этапе хранит метаданные и путь `file_path`; физическая загрузка/выдача файлов через multipart и файловое хранилище не реализованы.\n
+
+
+## REST API (неделя 3)\n\nДобавлены CRUD-ресурсы:\n\n| Метод | URL | Действие |\n| --- | --- | --- |\n| GET/POST/PUT/DELETE | `/employees` и `/employees/:id` | сотрудники; мягкое удаление |\n| GET/POST/PUT/DELETE | `/files` и `/files/:id` | метаданные файлов сотрудников |\n| GET/POST/PUT/DELETE | `/hr-operations` и `/hr-operations/:id` | кадровые операции |\n| GET | `/change-history` и `/change-history/:id` | просмотр истории изменений |\n\nДля списков поддерживаются `include_deleted=true`; для файлов и кадровых операций также `employee_id`. История фильтруется параметрами `entity_type` и `entity_id`. История сотрудников не сохраняет значения паспортных реквизитов.\n\nФайловый CRUD на данном этапе хранит метаданные и путь `file_path`; физическая загрузка/выдача файлов через multipart и файловое хранилище не реализованы.\n
+
+## Идентификация, аутентификация и авторизация (этап 6)
+
+- Идентификация выполняется по уникальному `login` из таблицы `users`.
+- Аутентификация: `POST /auth/login` проверяет пароль и возвращает JWT Bearer-токен.
+- Пароли хранятся как salted scrypt-хеши; исходный пароль и хеш не возвращаются API.
+- Первичная настройка: `POST /auth/bootstrap` создаёт первого администратора. Маршрут доступен только пока нет активных пользователей.
+- `GET /auth/me` возвращает профиль текущего пользователя.
+- `POST /auth/users` создаёт пользователя (только роль `admin`).
+- Все остальные API-маршруты требуют `Authorization: Bearer <token>`.
+- Роли: `admin` и `hr_manager`. Операции CRUD доступны аутентифицированным ролям; создание пользователей ограничено администратором.
+- Срок действия токена задаётся `JWT_EXPIRES_IN` (по умолчанию 8 часов), секрет — `JWT_SECRET`.
+
+Пример первичной настройки:
+
+```bash
+curl -X POST http://localhost:3000/auth/bootstrap \
+  -H 'Content-Type: application/json' \
+  -d '{"last_name":"Администратор","first_name":"Системный","login":"admin","password":"ChangeThisPassword123"}'
+```
+
+Вход:
+
+```bash
+curl -X POST http://localhost:3000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"login":"admin","password":"ChangeThisPassword123"}'
+```
+
+Перед эксплуатацией задайте длинный случайный `JWT_SECRET`, смените демонстрационный пароль и используйте HTTPS. Первичную настройку следует выполнять в закрытом сетевом контуре. Для production рекомендуется ограничить доступ к `POST /auth/bootstrap` сетевым уровнем на время установки.
+
+## Docker Compose (этапы 7–8)
+
+Подготовлены `docker-compose.yml`, `containers/api/Dockerfile` и `containers/app/Dockerfile`. Compose поднимает PostgreSQL 17, API и Nginx frontend; данные PostgreSQL сохраняются в volume `pgdata`. API ждёт готовности БД и применяет миграции перед стартом.
+
+```bash
+cp .env.example .env
+# Обязательно замените JWT_SECRET и POSTGRES_PASSWORD в .env
+docker compose config
+docker compose up -d --build
+docker compose ps
+docker compose logs -f api
+```
+
+Адреса: frontend — http://localhost:8080, API — http://localhost:3000. Остановка: `docker compose down`; с удалением данных БД: `docker compose down -v` (необратимо).
+
+Для локальной разработки API без контейнера:
+
+```bash
+cd api
+npm install
+npm run migrate:up
+npm run start:dev
+```
+
+## Документация проекта (этап 9)
+
+- Краткое описание, стек, запуск и структура — этот README.
+- Подробная документация API, модели доступа, схема БД, эксплуатация и проверка — `docs/PROJECT.md`.
+- ER-диаграмма — `docs/db-schema.drawio`.
+
+### Ограничения текущей версии
+
+Frontend пока является статической заглушкой Nginx, а не полноценным Vue/Quasar интерфейсом. CRUD файлов работает с метаданными и путями, но не загружает бинарные файлы. В проекте нет автоматических интеграционных тестов и готового UI для входа. Поэтому backend и контейнерная инфраструктура подготовлены, но утверждать, что весь HR-продукт полностью завершён, было бы творческой фантазией.
